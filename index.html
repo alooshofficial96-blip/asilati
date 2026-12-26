@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أسئلتي</title>
+<meta name="claude:search" content="أسئلتي أداة مجانية لإنشاء الأسئلة الامتحانية بالعربية. يكتب المدرس الترويسة والأسئلة ثم يعاينها على ورقة A4 وينزلها PDF أو صورة.">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f4f3;--card:#fff;--ink:#14231f;--line:#cfd8d4;--accent:#0f6b57}
+@media(prefers-color-scheme:dark){:root{--bg:#101815;--card:#18231f;--ink:#e8f0ed;--line:#30423b;--accent:#35b394}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tajawal,sans-serif}
+header{background:var(--accent);color:#fff;padding:14px 16px;font-size:24px;font-weight:700}
+main{max-width:830px;margin:auto;padding:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{margin:0 0 8px;font-size:18px}
+input:not([type=checkbox]),textarea,select{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+button,.btn{font:inherit;font-weight:700;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:8px;padding:7px 12px;cursor:pointer;display:inline-block}
+button.main{background:var(--accent);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#view{overflow:hidden}
+.page{width:794px;height:1123px;background:#fff;color:#000;padding:40px 46px;position:relative;font-family:Tajawal,sans-serif;font-size:17px;line-height:1.8;direction:rtl;margin-bottom:14px}
+.head{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:8px;font-weight:700}
+.head div:nth-child(2){text-align:center}.head div:nth-child(3){text-align:left}
+.q{margin-bottom:12px;overflow-wrap:break-word}
+.qh{display:flex;justify-content:space-between;gap:10px;font-weight:700}
+.qb{white-space:pre-wrap}
+.q table{border-collapse:collapse;width:100%}.q td{border:1px solid #000;padding:2px 8px;text-align:center}
+.q img{max-width:100%;max-height:320px;display:block;margin:6px auto}
+.m{display:inline-block;direction:ltr;unicode-bidi:isolate;vertical-align:middle}
+.fr{display:inline-block;text-align:center;line-height:1.4;margin:0 3px}.fr span{display:block;padding:0 4px}.fr span+span{border-top:1.5px solid #000}
+.rt{border-top:1.5px solid #000;padding:0 2px}
+.dv{display:inline-block;border-top:1.5px solid #000;border-left:1.5px solid #000;padding:0 8px;margin-left:4px}
+.foot{position:absolute;bottom:26px;left:46px;right:46px;display:flex;justify-content:space-between;border-top:1.5px solid #000;padding-top:6px;font-weight:700}
+</style>
+</head>
+<body>
+<header>أسئلتي</header>
+<main>
+<section class="card"><h2>ترويسة الورقة</h2>
+<div class="grid">
+<input id="school" placeholder="اسم المدرسة"><input id="exam" placeholder="عنوان الامتحان">
+<input id="subject" placeholder="المادة" value="الحاسوب"><input id="grade" placeholder="الصف">
+<input id="time" placeholder="الوقت"><select id="nums"><option value="ar">أرقام عربية ١٢٣</option><option value="en">أرقام إنكليزية 123</option></select>
+<input id="teacher" placeholder="اسم المدرس" value="الأستاذ علي الدليمي"><input id="assist" placeholder="اسم المعاون (اختياري)">
+</div>
+<label><input type="checkbox" id="basmala" checked> البسملة</label>&emsp;<label><input type="checkbox" id="student" checked> سطر اسم الطالب</label>
+</section>
+<section class="card"><h2>الأسئلة</h2>
+<div id="list"></div>
+<div class="row" id="adds"></div>
+</section>
+<div class="row"><button class="main" id="pdf">تنزيل PDF</button><button id="png">تنزيل صور</button><button id="clear">ورقة جديدة</button></div>
+<p id="msg" role="status"></p>
+<h2>معاينة A4</h2>
+<div id="view"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),F=['school','exam','subject','grade','time','nums','teacher','assist','basmala','student'],KEY='asilati';
+const T={'سؤال عادي':['أجب عما يأتي:',''],'فراغات':['أكمل الفراغات الآتية:','١- .................\n٢- .................'],'صح أو خطأ':['ضع علامة صح أو خطأ:','١- ............ (   )\n٢- ............ (   )'],'اختيار من متعدد':['اختر الإجابة الصحيحة:','١- ............\n   أ) ....   ب) ....   ج) ....'],'عرّف':['عرّف ما يأتي:','١- ............\n٢- ............'],'علّل':['علّل ما يأتي:','١- ............\n٢- ............'],'جدول':['أكمل الجدول:','العمود الأول | العمود الثاني\n.... | ....']};
+const M={'كسر':'{كسر:1|2}','جذر':'{جذر:9}','أس':'{أس:x|2}','قسمة طويلة':'{قسمة:125|5}'};
+let qs=[];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=s=>$('nums').value==='ar'?String(s).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]):String(s);
+function fmt(s){return esc(num(s)).replace(/\{(كسر|جذر|أس|قسمة):([^{}|]*)\|?([^{}]*)\}/g,(m,k,a,b)=>'<span class="m">'+(k==='كسر'?`<span class="fr"><span>${a}</span><span>${b}</span></span>`:k==='جذر'?`√<span class="rt">${a}</span>`:k==='أس'?`${a}<sup>${b}</sup>`:`${b}<span class="dv">${a}</span>`)+'</span>')}
+function save(){const d={qs};F.forEach(i=>d[i]=$(i).type==='checkbox'?$(i).checked:$(i).value);try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){$('msg').textContent='تعذر الحفظ في المتصفح، نزّل الورقة قبل الإغلاق.'}return d}
+function load(d){if(!d)return;F.forEach(i=>{if(i in d)$(i)[$(i).type==='checkbox'?'checked':'value']=d[i]});qs=d.qs||[]}
+function btn(t,f){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;return b}
+function editor(){const L=$('list');L.textContent='';qs.forEach((q,n)=>{const c=document.createElement('div');c.className='card';
+c.innerHTML=`<div class="grid"><input aria-label="نص السؤال"><input aria-label="الدرجة" placeholder="الدرجة" inputmode="numeric"></div><textarea rows="4" aria-label="الفروع"></textarea>`;
+const [t,p]=c.querySelectorAll('input'),a=c.querySelector('textarea');t.value=q.t;p.value=q.p;a.value=q.b;
+t.oninput=()=>{q.t=t.value;draw()};p.oninput=()=>{q.p=p.value;draw()};a.oninput=()=>{q.b=a.value;draw()};
+const r=document.createElement('div');r.className='row';
+for(const k in M)r.append(btn(k,()=>{a.setRangeText(M[k],a.selectionStart,a.selectionEnd,'end');q.b=a.value;draw();a.focus()}));
+const l=document.createElement('label');l.className='btn';l.textContent=q.img?'تغيير الصورة':'صورة';const f=document.createElement('input');f.type='file';f.accept='image/*';f.hidden=true;
+f.onchange=()=>{const R=new FileReader();R.onload=()=>{q.img=R.result;editor();draw()};if(f.files[0])R.readAsDataURL(f.files[0])};l.append(f);r.append(l);
+if(q.img)r.append(btn('حذف الصورة',()=>{delete q.img;editor();draw()}));
+if(n)r.append(btn('↑',()=>{[qs[n-1],qs[n]]=[qs[n],qs[n-1]];editor();draw()}));
+r.append(btn('حذف السؤال',()=>{qs.splice(n,1);editor();draw()}));c.append(r);L.append(c)})}
+function qhtml(q,n){const rows=q.b.split('\n');const body=q.type==='جدول'?'<table>'+rows.filter(x=>x.trim()).map(x=>'<tr>'+x.split('|').map(y=>`<td>${fmt(y.trim())}</td>`).join('')+'</tr>').join('')+'</table>':`<div class="qb">${fmt(q.b)}</div>`;
+return `<div class="qh"><span>س${num(n+1)}/ ${fmt(q.t)}</span><span>${q.p?'('+fmt(q.p)+' درجة)':''}</span></div>${body}${q.img?`<img alt="صورة السؤال" src="${q.img}">`:''}`}
+let timer;function draw(){save();clearTimeout(timer);timer=setTimeout(render,150)}
+async function render(){const V=$('view');V.style.height='';V.textContent='';const v=i=>esc(num($(i).value));let box;
+const page=first=>{const p=document.createElement('div');p.className='page';p.innerHTML=(first?`${$('basmala').checked?'<div style="text-align:center">بسم الله الرحمن الرحيم</div>':''}<div class="head"><div>${v('school')}<br>المادة: ${v('subject')}</div><div>${v('exam')}</div><div>الصف: ${v('grade')}<br>الوقت: ${v('time')}</div></div>${$('student').checked?'<div>اسم الطالب: ..................................................</div>':''}`:'')+`<div></div><div class="foot"><span>مدرس المادة: ${v('teacher')}</span><span>${$('assist').value?'المعاون: '+v('assist'):''}</span></div>`;V.append(p);box=p.querySelector('.foot').previousElementSibling;return p};
+let p=page(true);
+for(let n=0;n<qs.length;n++){const d=document.createElement('div');d.className='q';d.innerHTML=qhtml(qs[n],n);box.append(d);const im=d.querySelector('img');if(im)await im.decode().catch(()=>{});if(!d.isConnected)return;
+const over=()=>d.offsetTop+d.offsetHeight>p.offsetHeight-80;
+if(over()&&box.children.length>1){p=page(false);box.append(d)}
+if(over())$('msg').textContent=`السؤال ${n+1} أطول من الصفحة، قسّمه إلى سؤالين.`}
+fit()}
+function fit(){const V=$('view'),s=Math.min(1,V.clientWidth/794);[...V.children].forEach(p=>{p.style.transformOrigin='top right';p.style.transform=`scale(${s})`;p.style.marginBottom=(14-1123*(1-s))+'px';p.style.marginLeft=(V.clientWidth-794)+'px'})}
+addEventListener('resize',fit);
+const dl=window.claude?.use?claude.use('downloads'):Promise.resolve(false);
+async function give(name,blob){const d=await dl;if(d)return d.save({filename:name,data:blob});if(d===null)throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+async function shot(){clearTimeout(timer);await render();await document.fonts.ready;const out=[];for(const p of $('view').children){const c=p.cloneNode(true);c.style.cssText='position:absolute;top:0;right:0;margin:0;z-index:-1';document.body.append(c);try{out.push(await html2canvas(c,{scale:2,backgroundColor:'#fff'}))}finally{c.remove()}}return out}
+async function run(f){$('msg').textContent='جارٍ التجهيز...';try{await f();$('msg').textContent=''}catch(e){$('msg').textContent='لم يكتمل التنزيل، حاول مرة أخرى.'}}
+$('pdf').onclick=()=>run(async()=>{const c=await shot(),doc=new jspdf.jsPDF({unit:'mm',format:'a4'});c.forEach((x,i)=>{if(i)doc.addPage();doc.addImage(x.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297)});await give('asilati.pdf',doc.output('blob'))});
+$('png').onclick=()=>run(async()=>{const c=await shot();for(let i=0;i<c.length;i++)await give(`asilati-${i+1}.png`,await new Promise(r=>c[i].toBlob(r)))});
+let armed;$('clear').onclick=()=>{if(!armed){armed=1;$('clear').textContent='اضغط مرة أخرى للمسح';setTimeout(()=>{armed=0;$('clear').textContent='ورقة جديدة'},3000);return}qs=[];$('exam').value='';editor();draw()};
+for(const k in T)$('adds').append(btn('+ '+k,()=>{qs.push({type:k,t:T[k][0],b:T[k][1],p:''});editor();draw()}));
+F.forEach(i=>$(i).addEventListener('input',draw));
+function start(d){try{load(d&&d.qs?d:JSON.parse(localStorage.getItem(KEY)))}catch(e){}editor();render();document.fonts.ready.then(render)}
+window.claude?.hot?.snapshot(()=>save());
+window.claude?.hot?.ready?claude.hot.ready(start):start(window.claude?.hot?.data);
+</script>
+</body>
+</html>
